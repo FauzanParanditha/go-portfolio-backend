@@ -10,8 +10,11 @@ type ProjectCreateRequest struct {
 	Slug      string `json:"slug" validate:"required"`
 	ShortDesc string `json:"shortDesc" validate:"required"`
 	LongDesc  string `json:"longDescription"` // boleh kosong, tapi idealnya diisi
-	// URL gambar sampul: http(s) absolut atau path yang diawali "/".
-	CoverImageURL string `json:"coverImageUrl" validate:"required,imageurl"`
+	// URL gambar sampul: http(s) absolut atau path yang diawali "/". BOLEH
+	// kosong — mis. aplikasi internal yang tidak punya tampilan publik untuk
+	// difoto; frontend lalu menggambar sampul cadangan sendiri. Bila diisi,
+	// tetap harus berupa URL gambar yang aman (imageurl).
+	CoverImageURL string `json:"coverImageUrl" validate:"omitempty,imageurl"`
 
 	Category string `json:"category"`
 	Timeline string `json:"timeline"`

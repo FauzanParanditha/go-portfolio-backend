@@ -1715,7 +1715,6 @@ const docTemplate = `{
         "handlers.ProjectCreateRequest": {
             "type": "object",
             "required": [
-                "coverImageUrl",
                 "shortDesc",
                 "slug",
                 "title"
@@ -1728,7 +1727,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "coverImageUrl": {
-                    "description": "URL gambar sampul: http(s) absolut atau path yang diawali \"/\".",
+                    "description": "URL gambar sampul: http(s) absolut atau path yang diawali \"/\". BOLEH\nkosong — mis. aplikasi internal yang tidak punya tampilan publik untuk\ndifoto; frontend lalu menggambar sampul cadangan sendiri. Bila diisi,\ntetap harus berupa URL gambar yang aman (imageurl).",
                     "type": "string"
                 },
                 "demoUrl": {
@@ -1899,7 +1898,6 @@ const docTemplate = `{
         "handlers.ProjectUpdateRequest": {
             "type": "object",
             "required": [
-                "coverImageUrl",
                 "shortDesc",
                 "slug",
                 "title"
@@ -1912,7 +1910,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "coverImageUrl": {
-                    "description": "URL gambar sampul: http(s) absolut atau path yang diawali \"/\".",
+                    "description": "URL gambar sampul: http(s) absolut atau path yang diawali \"/\". BOLEH\nkosong — mis. aplikasi internal yang tidak punya tampilan publik untuk\ndifoto; frontend lalu menggambar sampul cadangan sendiri. Bila diisi,\ntetap harus berupa URL gambar yang aman (imageurl).",
                     "type": "string"
                 },
                 "demoUrl": {

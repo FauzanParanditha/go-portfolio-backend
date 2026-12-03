@@ -168,7 +168,7 @@ func TestAdminProjectCreateValidationFails(t *testing.T) {
 	app := newTestApp()
 	app.Post("/admin/projects", handlers.NewAdminProjectHandler(repo).Create)
 
-	// title/slug/shortDesc/coverImageUrl kosong → gagal validasi required.
+	// title/slug/shortDesc kosong → gagal validasi required.
 	status, body := doJSON(t, app, jsonReq(http.MethodPost, "/admin/projects", `{"title":""}`))
 	if status != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, mau 422; body=%s", status, string(body))
@@ -308,5 +308,44 @@ func TestAdminProjectCreateScreenshotKosongDilewati(t *testing.T) {
 	}
 	if len(gotIn.Screenshots) != 3 || gotIn.Screenshots[1] != "/images/1.png" {
 		t.Errorf("Screenshots diteruskan salah: %q", gotIn.Screenshots)
+	}
+}
+
+// TestAdminProjectCreateWithoutCover memastikan sampul boleh kosong (proyek
+// internal tanpa tampilan publik), sedangkan sampul yang DIISI tetap harus
+// URL gambar yang aman.
+func TestAdminProjectCreateWithoutCover(t *testing.T) {
+	var gotCover = "belum dipanggil"
+	repo := &fakeProjectRepo{
+		createFn: func(_ context.Context, in repository.ProjectWriteInput) (*models.Project, error) {
+			gotCover = in.Project.CoverImageURL
+			return &models.Project{ID: uuid.New(), Title: in.Project.Title, Slug: in.Project.Slug}, nil
+		},
+	}
+
+	app := newTestApp()
+	app.Post("/admin/projects", handlers.NewAdminProjectHandler(repo).Create)
+
+	for _, body := range []string{
+		`{"title":"Payhub","slug":"payhub","shortDesc":"d"}`,
+		`{"title":"Payhub","slug":"payhub","shortDesc":"d","coverImageUrl":""}`,
+	} {
+		status, respBody := doJSON(t, app, jsonReq(http.MethodPost, "/admin/projects", body))
+		if status != http.StatusCreated {
+			t.Fatalf("tanpa sampul: status = %d, mau 201; body=%s", status, string(respBody))
+		}
+		if gotCover != "" {
+			t.Errorf("CoverImageURL = %q, mau kosong", gotCover)
+		}
+	}
+
+	status, respBody := doJSON(t, app, jsonReq(http.MethodPost, "/admin/projects",
+		`{"title":"x","slug":"x","shortDesc":"d","coverImageUrl":"javascript:alert(1)"}`))
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("sampul tidak aman: status = %d, mau 422; body=%s", status, string(respBody))
+	}
+	details, _ := decode(t, respBody)["error"].(map[string]any)["details"].(map[string]any)
+	if _, ok := details["CoverImageURL"]; !ok {
+		t.Errorf("details mau memuat CoverImageURL; body=%s", string(respBody))
 	}
 }

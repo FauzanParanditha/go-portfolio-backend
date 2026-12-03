@@ -222,7 +222,11 @@ definitions:
       challenge:
         type: string
       coverImageUrl:
-        description: 'URL gambar sampul: http(s) absolut atau path yang diawali "/".'
+        description: |-
+          URL gambar sampul: http(s) absolut atau path yang diawali "/". BOLEH
+          kosong — mis. aplikasi internal yang tidak punya tampilan publik untuk
+          difoto; frontend lalu menggambar sampul cadangan sendiri. Bila diisi,
+          tetap harus berupa URL gambar yang aman (imageurl).
         type: string
       demoUrl:
         description: 'URL demo: hanya http:// atau https:// dengan host.'
@@ -277,7 +281,6 @@ definitions:
       title:
         type: string
     required:
-    - coverImageUrl
     - shortDesc
     - slug
     - title
@@ -351,7 +354,11 @@ definitions:
       challenge:
         type: string
       coverImageUrl:
-        description: 'URL gambar sampul: http(s) absolut atau path yang diawali "/".'
+        description: |-
+          URL gambar sampul: http(s) absolut atau path yang diawali "/". BOLEH
+          kosong — mis. aplikasi internal yang tidak punya tampilan publik untuk
+          difoto; frontend lalu menggambar sampul cadangan sendiri. Bila diisi,
+          tetap harus berupa URL gambar yang aman (imageurl).
         type: string
       demoUrl:
         description: 'URL demo: hanya http:// atau https:// dengan host.'
@@ -406,7 +413,6 @@ definitions:
       title:
         type: string
     required:
-    - coverImageUrl
     - shortDesc
     - slug
     - title
