@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/FauzanParanditha/portfolio-backend/internal/captcha"
 	"github.com/FauzanParanditha/portfolio-backend/internal/config"
 	"github.com/FauzanParanditha/portfolio-backend/internal/denylist"
 	"github.com/FauzanParanditha/portfolio-backend/internal/http/handlers"
@@ -27,6 +28,10 @@ type AppDeps struct {
 	// Pinger dipakai endpoint status publik (/api/v1/readyz). Opsional: bila nil,
 	// diturunkan dari DB (lihat resolvePinger). Di-inject di test agar DB-free.
 	Pinger handlers.Pinger
+	// Captcha memverifikasi token Turnstile form publik. Opsional: bila nil,
+	// diturunkan dari Config (TURNSTILE_SECRET_KEY kosong = captcha mati).
+	// Di-inject di test agar tidak menyentuh jaringan.
+	Captcha captcha.Verifier
 }
 
 func NewRouter(deps AppDeps) *fiber.App {
@@ -51,6 +56,11 @@ func NewRouter(deps AppDeps) *fiber.App {
 	// produksi tanpa SMTP). Dibuat di sini bila belum di-inject.
 	if deps.Mailer == nil {
 		deps.Mailer = mailer.New(deps.Config)
+	}
+
+	// nil sesudah ini = captcha mati (TURNSTILE_SECRET_KEY kosong).
+	if deps.Captcha == nil {
+		deps.Captcha = captcha.New(deps.Config)
 	}
 
 	// Penyimpanan berkas unggahan. Bila foldernya tidak bisa disiapkan, aplikasi
@@ -223,7 +233,9 @@ func registerAuthRoutes(app *fiber.App, deps AppDeps) {
 	// Rate limit untuk mencegah brute-force / credential stuffing pada login.
 	loginLimiter := middleware.NewRateLimiter(10, 1*time.Minute, "too many login attempts, please try again later")
 
-	api.Post("/auth/login", loginLimiter, authHandler.Login)
+	// Captcha SESUDAH limiter: limiter yang membatasi berapa banyak panggilan
+	// ke Cloudflare yang bisa dipicu satu IP.
+	api.Post("/auth/login", loginLimiter, middleware.RequireCaptcha(deps.Captcha, "login"), authHandler.Login)
 
 	// Refresh menerbitkan token baru dari token valid yang sedang dipakai.
 	// Butuh auth (AuthJWT) tapi TIDAK pakai rate limiter login. Stateless.
@@ -272,7 +284,8 @@ func registerPasswordResetRoutes(app *fiber.App, deps AppDeps) {
 	// Menahan brute-force penebakan token reset.
 	resetLimiter := middleware.NewRateLimiter(10, 1*time.Minute, "too many attempts, please try again later")
 
-	api.Post("/auth/forgot-password", forgotLimiter, handler.ForgotPassword)
+	// Reset password tidak diberi captcha: ia sudah butuh token dari email.
+	api.Post("/auth/forgot-password", forgotLimiter, middleware.RequireCaptcha(deps.Captcha, "forgot-password"), handler.ForgotPassword)
 	api.Post("/auth/reset-password", resetLimiter, handler.ResetPassword)
 }
 
@@ -367,10 +380,12 @@ func registerPublicContactRoutes(app *fiber.App, deps AppDeps) {
 
 	// Satu instance limiter dipakai KEDUA route, sehingga jatahnya bersama —
 	// berganti-ganti antara /contact dan alias-nya tidak menggandakan kuota.
-	api.Post("/contact", contactLimiter, contactHandler.Create)
+	contactCaptcha := middleware.RequireCaptcha(deps.Captcha, "contact")
+
+	api.Post("/contact", contactLimiter, contactCaptcha, contactHandler.Create)
 	// Alias publik untuk konsistensi penamaan dengan resource admin/contact-messages.
 	// Menunjuk ke handler yang SAMA.
-	api.Post("/contact-messages", contactLimiter, contactHandler.Create)
+	api.Post("/contact-messages", contactLimiter, contactCaptcha, contactHandler.Create)
 }
 
 // Admin contact route

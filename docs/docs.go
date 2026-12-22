@@ -854,7 +854,7 @@ const docTemplate = `{
         },
         "/auth/forgot-password": {
             "post": {
-                "description": "Mengirim tautan reset ke email bila terdaftar. Response SELALU sama (` + "`" + `200` + "`" + `) baik email terdaftar maupun tidak, untuk mencegah user enumeration. Rate-limited.",
+                "description": "Mengirim tautan reset ke email bila terdaftar. Response SELALU sama (` + "`" + `200` + "`" + `) baik email terdaftar maupun tidak, untuk mencegah user enumeration. Rate-limited. Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field ` + "`" + `turnstileToken` + "`" + ` (token Cloudflare Turnstile, action ` + "`" + `forgot-password` + "`" + `): 403 bila ditolak, 503 bila tidak bisa diverifikasi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -883,6 +883,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/handlers.MessageResponse"
                         }
                     },
+                    "403": {
+                        "description": "Captcha ditolak",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
@@ -896,7 +902,7 @@ const docTemplate = `{
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "SMTP belum dikonfigurasi, atau captcha tidak bisa diverifikasi",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }
@@ -906,7 +912,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "Authenticate admin and return JWT token. Selain body JSON, server juga men-set cookie HttpOnly ` + "`" + `access_token` + "`" + ` (atribut SameSite/Secure/Domain mengikuti konfigurasi deploy) yang dipakai klien browser. API client non-browser bisa mengabaikan cookie dan memakai field ` + "`" + `token` + "`" + ` di body via header Authorization.",
+                "description": "Authenticate admin and return JWT token. Selain body JSON, server juga men-set cookie HttpOnly ` + "`" + `access_token` + "`" + ` (atribut SameSite/Secure/Domain mengikuti konfigurasi deploy) yang dipakai klien browser. API client non-browser bisa mengabaikan cookie dan memakai field ` + "`" + `token` + "`" + ` di body via header Authorization. Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field ` + "`" + `turnstileToken` + "`" + ` (token Cloudflare Turnstile, action ` + "`" + `login` + "`" + `): 403 bila ditolak, 503 bila tidak bisa diverifikasi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -943,6 +949,18 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Captcha ditolak",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Captcha tidak bisa diverifikasi",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }
@@ -1050,6 +1068,7 @@ const docTemplate = `{
         },
         "/contact": {
             "post": {
+                "description": "Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field ` + "`" + `turnstileToken` + "`" + ` (token Cloudflare Turnstile, action ` + "`" + `contact` + "`" + `): 403 bila ditolak, 503 bila tidak bisa diverifikasi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1081,6 +1100,12 @@ const docTemplate = `{
                             }
                         }
                     },
+                    "403": {
+                        "description": "Captcha ditolak",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
@@ -1089,6 +1114,12 @@ const docTemplate = `{
                     },
                     "429": {
                         "description": "Terlalu banyak pesan (5/menit per IP)",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Captcha tidak bisa diverifikasi",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }
@@ -1098,6 +1129,7 @@ const docTemplate = `{
         },
         "/contact-messages": {
             "post": {
+                "description": "Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field ` + "`" + `turnstileToken` + "`" + ` (token Cloudflare Turnstile, action ` + "`" + `contact` + "`" + `): 403 bila ditolak, 503 bila tidak bisa diverifikasi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1129,6 +1161,12 @@ const docTemplate = `{
                             }
                         }
                     },
+                    "403": {
+                        "description": "Captcha ditolak",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
@@ -1137,6 +1175,12 @@ const docTemplate = `{
                     },
                     "429": {
                         "description": "Terlalu banyak pesan (5/menit per IP)",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Captcha tidak bisa diverifikasi",
                         "schema": {
                             "$ref": "#/definitions/handlers.ErrorResponse"
                         }

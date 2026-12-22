@@ -92,7 +92,7 @@ func (h *AuthHandler) clearAuthCookie(c *fiber.Ctx) {
 // POST /api/v1/auth/login
 // Login godoc
 // @Summary      Login admin
-// @Description  Authenticate admin and return JWT token. Selain body JSON, server juga men-set cookie HttpOnly `access_token` (atribut SameSite/Secure/Domain mengikuti konfigurasi deploy) yang dipakai klien browser. API client non-browser bisa mengabaikan cookie dan memakai field `token` di body via header Authorization.
+// @Description  Authenticate admin and return JWT token. Selain body JSON, server juga men-set cookie HttpOnly `access_token` (atribut SameSite/Secure/Domain mengikuti konfigurasi deploy) yang dipakai klien browser. API client non-browser bisa mengabaikan cookie dan memakai field `token` di body via header Authorization. Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field `turnstileToken` (token Cloudflare Turnstile, action `login`): 403 bila ditolak, 503 bila tidak bisa diverifikasi.
 // @Tags         auth
 // @Accept       json
 // @Produce      json
@@ -100,6 +100,8 @@ func (h *AuthHandler) clearAuthCookie(c *fiber.Ctx) {
 // @Success      200      {object}  LoginResponse
 // @Failure      400      {object}  ErrorResponse
 // @Failure      401      {object}  ErrorResponse
+// @Failure      403      {object}  ErrorResponse  "Captcha ditolak"
+// @Failure      503      {object}  ErrorResponse  "Captcha tidak bisa diverifikasi"
 // @Router       /auth/login [post]
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	var req LoginRequest

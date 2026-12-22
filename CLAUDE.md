@@ -122,6 +122,10 @@ has `*_dto.go` files defining request structs with `validate:` tags; map DTO→m
   under that prefix, and route paths must use plain `:param` / `*` segments (constraints fail the test).
 - `JWT_SECRET` must be strong (≥32 chars, non-default); enforced by `cfg.Validate()`.
 - Login (`POST /auth/login`) is rate-limited (10/min) in `registerAuthRoutes`.
+- Public forms (`POST /contact` + alias, `/auth/login`, `/auth/forgot-password`) chain
+  `middleware.RequireCaptcha(deps.Captcha, "<action>")` AFTER their rate limiter (Cloudflare Turnstile,
+  token in body field `turnstileToken`, ADR-017). Keep the per-form action names in sync with the frontend.
+  `TURNSTILE_SECRET_KEY` empty = captcha off (warning in production, not fatal).
 - `/api/v1/healthz` + `/api/v1/readyz` share one 60/min limiter (`registerPublicStatusRoutes`) that runs
   before the DB ping; the ping has a 2s timeout and its result is memoized for 5s, so anonymous traffic
   cannot turn these routes into a DB load generator. Their 503 body must stay generic.

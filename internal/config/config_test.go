@@ -428,6 +428,8 @@ func TestWarningsRentangPublikLebar(t *testing.T) {
 	c.CookieSecure = true
 	c.AppPublicURL = "https://api.example.com"
 	c.TrustedProxies = []string{"8.0.0.0/8", "2600::/32"}
+	// Hanya peringatan proxy yang dihitung di sini.
+	c.TurnstileSecretKey = "x"
 	if err := c.Validate(); err != nil {
 		t.Fatalf("rentang publik lebar hanya peringatan, Validate seharusnya lolos: %v", err)
 	}
@@ -443,5 +445,26 @@ func TestWarningsHostBitDanPublikSekaligus(t *testing.T) {
 	w := strings.Join(c.Warnings(), "\n")
 	if !strings.Contains(w, "host bit") || !strings.Contains(w, "alamat publik") {
 		t.Fatalf("mau peringatan host bit DAN alamat publik, dapat: %q", w)
+	}
+}
+
+func TestWarningsTurnstileKosongDiProduksi(t *testing.T) {
+	ada := func(c *Config) bool {
+		for _, w := range c.Warnings() {
+			if strings.Contains(w, "TURNSTILE_SECRET_KEY") {
+				return true
+			}
+		}
+		return false
+	}
+
+	if !ada(&Config{AppEnv: "production"}) {
+		t.Error("produksi tanpa TURNSTILE_SECRET_KEY harus memberi peringatan")
+	}
+	if ada(&Config{AppEnv: "production", TurnstileSecretKey: "x"}) {
+		t.Error("produksi dengan secret tidak boleh memberi peringatan")
+	}
+	if ada(&Config{AppEnv: "development"}) {
+		t.Error("non-produksi tanpa secret tidak perlu peringatan")
 	}
 }

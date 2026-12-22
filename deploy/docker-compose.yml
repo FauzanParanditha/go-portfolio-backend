@@ -55,6 +55,7 @@ services:
       - SMTP_FROM
       - SMTP_FROM_NAME
       - PASSWORD_RESET_TTL
+      - TURNSTILE_SECRET_KEY
       - UPLOAD_MAX_BYTES
       - TRUSTED_PROXIES
       - PROXY_HEADER

@@ -1062,9 +1062,11 @@ paths:
     post:
       consumes:
       - application/json
-      description: Mengirim tautan reset ke email bila terdaftar. Response SELALU
+      description: 'Mengirim tautan reset ke email bila terdaftar. Response SELALU
         sama (`200`) baik email terdaftar maupun tidak, untuk mencegah user enumeration.
-        Rate-limited.
+        Rate-limited. Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa
+        field `turnstileToken` (token Cloudflare Turnstile, action `forgot-password`):
+        403 bila ditolak, 503 bila tidak bisa diverifikasi.'
       parameters:
       - description: Email akun
         in: body
@@ -1079,6 +1081,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handlers.MessageResponse'
+        "403":
+          description: Captcha ditolak
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
@@ -1088,7 +1094,7 @@ paths:
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
         "503":
-          description: Service Unavailable
+          description: SMTP belum dikonfigurasi, atau captcha tidak bisa diverifikasi
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
       summary: Minta tautan reset password
@@ -1098,10 +1104,13 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticate admin and return JWT token. Selain body JSON, server
+      description: 'Authenticate admin and return JWT token. Selain body JSON, server
         juga men-set cookie HttpOnly `access_token` (atribut SameSite/Secure/Domain
         mengikuti konfigurasi deploy) yang dipakai klien browser. API client non-browser
         bisa mengabaikan cookie dan memakai field `token` di body via header Authorization.
+        Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field `turnstileToken`
+        (token Cloudflare Turnstile, action `login`): 403 bila ditolak, 503 bila tidak
+        bisa diverifikasi.'
       parameters:
       - description: Login data
         in: body
@@ -1122,6 +1131,14 @@ paths:
             $ref: '#/definitions/handlers.ErrorResponse'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "403":
+          description: Captcha ditolak
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "503":
+          description: Captcha tidak bisa diverifikasi
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
       summary: Login admin
@@ -1203,6 +1220,9 @@ paths:
     post:
       consumes:
       - application/json
+      description: 'Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa
+        field `turnstileToken` (token Cloudflare Turnstile, action `contact`): 403
+        bila ditolak, 503 bila tidak bisa diverifikasi.'
       parameters:
       - description: Contact form
         in: body
@@ -1219,12 +1239,20 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "403":
+          description: Captcha ditolak
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
         "429":
           description: Terlalu banyak pesan (5/menit per IP)
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "503":
+          description: Captcha tidak bisa diverifikasi
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
       summary: Submit contact message
@@ -1234,6 +1262,9 @@ paths:
     post:
       consumes:
       - application/json
+      description: 'Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa
+        field `turnstileToken` (token Cloudflare Turnstile, action `contact`): 403
+        bila ditolak, 503 bila tidak bisa diverifikasi.'
       parameters:
       - description: Contact form
         in: body
@@ -1250,12 +1281,20 @@ paths:
             additionalProperties:
               type: string
             type: object
+        "403":
+          description: Captcha ditolak
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
         "429":
           description: Terlalu banyak pesan (5/menit per IP)
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "503":
+          description: Captcha tidak bisa diverifikasi
           schema:
             $ref: '#/definitions/handlers.ErrorResponse'
       summary: Submit contact message

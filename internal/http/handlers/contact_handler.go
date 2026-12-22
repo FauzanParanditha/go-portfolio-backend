@@ -23,13 +23,16 @@ func NewContactHandler(repo repository.ContactMessageRepository) *ContactHandler
 // POST /api/v1/contact
 // Submit Contact Form godoc
 // @Summary      Submit contact message
+// @Description  Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field `turnstileToken` (token Cloudflare Turnstile, action `contact`): 403 bila ditolak, 503 bila tidak bisa diverifikasi.
 // @Tags         contact
 // @Accept       json
 // @Produce      json
 // @Param        payload body ContactCreateRequest true "Contact form"
 // @Success      201    {object} map[string]string
 // @Failure      422    {object} ErrorResponse
+// @Failure      403    {object} ErrorResponse "Captcha ditolak"
 // @Failure      429    {object} ErrorResponse "Terlalu banyak pesan (5/menit per IP)"
+// @Failure      503    {object} ErrorResponse "Captcha tidak bisa diverifikasi"
 // @Router       /contact [post]
 // @Router       /contact-messages [post]
 func (h *ContactHandler) Create(c *fiber.Ctx) error {
