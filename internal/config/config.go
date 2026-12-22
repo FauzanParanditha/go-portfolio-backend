@@ -73,6 +73,12 @@ type Config struct {
 	// ProxyHeader adalah nilai mentah env PROXY_HEADER (boleh kosong). Pakai
 	// ResolvedProxyHeader() untuk nilai efektifnya.
 	ProxyHeader string
+
+	// --- Captcha (Cloudflare Turnstile) ---
+	// TurnstileSecretKey adalah secret key widget Turnstile (env
+	// TURNSTILE_SECRET_KEY). Kosong = captcha MATI: form kontak, login, dan lupa
+	// kata sandi menerima request tanpa token. Site key-nya ada di frontend.
+	TurnstileSecretKey string
 }
 
 func Load() *Config {
@@ -99,6 +105,8 @@ func Load() *Config {
 		// Secure default mengikuti environment: dev di http://localhost tidak
 		// boleh Secure (cookie akan ditolak browser), produksi wajib Secure.
 		CookieSecure: helpers.GetEnvBool("COOKIE_SECURE", isProd),
+
+		TurnstileSecretKey: strings.TrimSpace(helpers.GetEnv("TURNSTILE_SECRET_KEY", "")),
 
 		SMTPHost:     helpers.GetEnv("SMTP_HOST", ""),
 		SMTPPort:     helpers.GetEnvInt("SMTP_PORT", 587),
@@ -316,6 +324,11 @@ func (c *Config) Warnings() []string {
 	var warnings []string
 	for _, entry := range c.TrustedProxies {
 		warnings = append(warnings, parseTrustedProxy(entry).warnings...)
+	}
+	// Peringatan, bukan galat fatal: menolak start karena kunci yang belum
+	// diisi akan mematikan situs saat update.sh menambahkan kunci baru kosong.
+	if c.IsProduction() && c.TurnstileSecretKey == "" {
+		warnings = append(warnings, "TURNSTILE_SECRET_KEY kosong di produksi: form kontak, login, dan lupa kata sandi berjalan TANPA captcha")
 	}
 	return warnings
 }

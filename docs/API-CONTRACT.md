@@ -180,10 +180,10 @@ Dua pasang endpoint, untuk dua pemakai yang berbeda.
 
 | Method | Path            | Auth | Keterangan |
 | ------ | --------------- | ---- | ---------- |
-| POST   | `/auth/login`   | —    | Login admin. **Rate-limited 10 req/menit** (`429` jika terlampaui). Set cookie `access_token` + body token |
+| POST   | `/auth/login`   | —    | Login admin. **Rate-limited 10 req/menit** (`429` jika terlampaui). **Captcha** (lihat "Captcha (Turnstile)"). Set cookie `access_token` + body token |
 | POST   | `/auth/refresh` | JWT (header **atau** cookie) | Terbitkan token baru dari token valid yang sedang dipakai; set ulang cookie `access_token`. **Tidak** rate-limited. Stateless (tanpa DB/refresh-token store) |
 | POST   | `/auth/logout`  | —    | **Publik.** Hapus cookie `access_token` DAN **cabut token saat ini** (via `jti` → denylist) sehingga langsung tidak berlaku. Kirim token saat ini (header/cookie) agar tercabut |
-| POST   | `/auth/forgot-password` | —    | Kirim tautan reset ke email. Response **selalu sama** (`200`) terdaftar maupun tidak (anti user-enumeration). **Rate-limited 5 req/menit**. `503` bila SMTP belum dikonfigurasi |
+| POST   | `/auth/forgot-password` | —    | Kirim tautan reset ke email. Response **selalu sama** (`200`) terdaftar maupun tidak (anti user-enumeration). **Rate-limited 5 req/menit**. **Captcha**. `503` bila SMTP belum dikonfigurasi |
 | POST   | `/auth/reset-password`  | —    | Tukar token dari email dengan password baru. Token sekali pakai + kedaluwarsa. **Rate-limited 10 req/menit** |
 | GET    | `/me`           | JWT (header **atau** cookie) | Info user saat ini |
 
@@ -196,6 +196,7 @@ Dua pasang endpoint, untuk dua pemakai yang berbeda.
 //   Atribut SameSite/Secure/Domain mengikuti env deploy — lihat docs/DEPLOYMENT.md
 { "data": { "token": "<jwt>", "tokenType": "Bearer", "expiresIn": 3600 } }
 // 401 → { "error": { "message": "invalid credentials", ... } }
+// 403 / 503 → captcha ditolak / tidak bisa diverifikasi (lihat "Captcha (Turnstile)")
 ```
 
 `POST /auth/logout`
@@ -230,6 +231,7 @@ Dua pasang endpoint, untuk dua pemakai yang berbeda.
 { "data": { "message": "jika email terdaftar, tautan reset password sudah dikirim" } }
 // 422 → format email tidak valid
 // 429 → melebihi 5 req/menit
+// 403 / 503 → captcha ditolak / tidak bisa diverifikasi (lihat "Captcha (Turnstile)")
 // 503 → SMTP belum dikonfigurasi di server
 ```
 
@@ -270,10 +272,31 @@ Dua pasang endpoint, untuk dua pemakai yang berbeda.
 `POST /contact` (dan alias `/contact-messages`)
 ```json
 // request — semua field required, email tervalidasi
-{ "name": "Jane", "email": "jane@x.com", "subject": "Halo", "message": "..." }
+{ "name": "Jane", "email": "jane@x.com", "subject": "Halo", "message": "...", "turnstileToken": "<token>" }
 // 201
 { "data": { "id": "<uuid>", "message": "message received" } }
+// 403 / 503 → captcha ditolak / tidak bisa diverifikasi (lihat "Captcha (Turnstile)")
 ```
+
+### Captcha (Turnstile)
+
+`POST /contact` (dan alias), `POST /auth/login`, dan `POST /auth/forgot-password`
+memeriksa token **Cloudflare Turnstile** di field body **`turnstileToken`**
+(field tambahan di samping field biasa; bukan header, jadi tidak butuh perubahan
+CORS). Urutan: rate limit → captcha → validasi/handler.
+
+| Kondisi | Status | `error.code` |
+| ------- | ------ | ------------ |
+| Token kosong, palsu, kedaluwarsa, sudah dipakai, atau untuk form lain | `403` | `FORBIDDEN` (`"captcha verification failed"`) |
+| Cloudflare tidak terjangkau / secret key server salah | `503` | `SERVICE_UNAVAILABLE` |
+
+- Tiap form memakai **action** sendiri yang dipasang widget di frontend dan
+  dicocokkan server: `contact`, `login`, `forgot-password`. Token dari satu form
+  ditolak di form lain.
+- Token **sekali pakai** (berlaku ±5 menit): ambil token baru untuk tiap kiriman.
+- Server tanpa `TURNSTILE_SECRET_KEY` = captcha **mati**: field ini diabaikan.
+  Di produksi hal itu dicatat sebagai peringatan saat start.
+- `POST /auth/reset-password` **tidak** memakai captcha (sudah butuh token dari email).
 
 ### Admin (JWT + role `admin`)
 

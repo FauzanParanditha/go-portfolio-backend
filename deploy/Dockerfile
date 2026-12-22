@@ -4,7 +4,7 @@
 # Butuh BuildKit (docker-buildx-plugin) karena memakai RUN --mount=type=cache.
 
 # Satu tempat untuk menaikkan versi; jangan pakai `latest`.
-ARG GO_IMAGE=golang:1.26.11-alpine3.24
+ARG GO_IMAGE=golang:1.26.12-alpine3.24
 ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot
 
 FROM ${GO_IMAGE} AS build

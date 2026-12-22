@@ -69,15 +69,16 @@ func newResetToken() (string, error) {
 // POST /api/v1/auth/forgot-password
 // ForgotPassword godoc
 // @Summary      Minta tautan reset password
-// @Description  Mengirim tautan reset ke email bila terdaftar. Response SELALU sama (`200`) baik email terdaftar maupun tidak, untuk mencegah user enumeration. Rate-limited.
+// @Description  Mengirim tautan reset ke email bila terdaftar. Response SELALU sama (`200`) baik email terdaftar maupun tidak, untuk mencegah user enumeration. Rate-limited. Bila captcha aktif (TURNSTILE_SECRET_KEY), body wajib membawa field `turnstileToken` (token Cloudflare Turnstile, action `forgot-password`): 403 bila ditolak, 503 bila tidak bisa diverifikasi.
 // @Tags         auth
 // @Accept       json
 // @Produce      json
 // @Param        payload body ForgotPasswordRequest true "Email akun"
 // @Success      200  {object} MessageResponse
+// @Failure      403  {object} ErrorResponse "Captcha ditolak"
 // @Failure      422  {object} ErrorResponse
 // @Failure      429  {object} ErrorResponse
-// @Failure      503  {object} ErrorResponse
+// @Failure      503  {object} ErrorResponse "SMTP belum dikonfigurasi, atau captcha tidak bisa diverifikasi"
 // @Router       /auth/forgot-password [post]
 func (h *PasswordResetHandler) ForgotPassword(c *fiber.Ctx) error {
 	var req ForgotPasswordRequest

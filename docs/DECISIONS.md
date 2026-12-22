@@ -288,6 +288,33 @@ dilakukan di server itu, dan belum ada reverse proxy di depannya.
 - Hanya ujung tiap push ke `master` yang punya image.
 - Visibilitas package di `ghcr.io` harus diubah ke Public satu kali.
 
+## ADR-017 | Captcha Cloudflare Turnstile di form publik | Accepted | 2026-12
+
+**Konteks.** Form kontak, login, dan lupa kata sandi publik; selama ini hanya
+dibatasi rate limit per IP, yang tidak menahan bot dari banyak IP (spam inbox,
+tebak kata sandi terdistribusi, membanjiri email orang lain lewat lupa kata
+sandi).
+
+**Keputusan.**
+- Cloudflare Turnstile mode tak terlihat. Frontend mengambil token saat form
+  dikirim; backend memverifikasinya ke `siteverify` lewat middleware
+  `RequireCaptcha`, dipasang **sesudah** rate limiter (limiter yang membatasi
+  berapa banyak panggilan ke Cloudflare yang bisa dipicu satu IP).
+- Token dikirim di field body `turnstileToken`, bukan header: tidak butuh
+  perubahan `CORS_ALLOWED_HEADERS` saat FE dan API beda origin.
+- Tiap form punya `action` sendiri yang dicocokkan server.
+- Gagal tertutup: Cloudflare tidak terjangkau = `503`, bukan diloloskan.
+- `TURNSTILE_SECRET_KEY` kosong = captcha mati, dan di produksi hanya
+  peringatan (bukan fatal) supaya `update.sh` yang menambah kunci kosong tidak
+  mematikan situs.
+
+**Konsekuensi.**
+- Data pengunjung (IP, sinyal browser) dikirim ke Cloudflare saat form dipakai.
+- Secret (backend) dan site key (frontend) harus diisi bersamaan: secret tanpa
+  site key membuat ketiga form selalu `403`.
+- Bila Cloudflare terganggu, ketiga form ikut tidak bisa dipakai (termasuk
+  login admin).
+
 ---
 
 ## Template entri baru
